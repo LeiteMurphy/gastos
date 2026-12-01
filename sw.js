@@ -1,5 +1,5 @@
 // Cache do app para abrir sem internet. Mude a versão a cada deploy.
-const CACHE = 'gastos-v1';
+const CACHE = 'gastos-v2';
 const ARQUIVOS = ['./', 'index.html', 'app.js', 'regras.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-180.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));

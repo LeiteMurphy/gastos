@@ -17,7 +17,7 @@ const categoria = nome => listas().categorias.find(c => c.nome === nome);
 function linhasConhecidas(meses) {
   const cache = ler('linhas', {});
   const daPlanilha = meses.flatMap(m => (cache[m] && cache[m].linhas) || []);
-  const pendentes = ler('fila', []).flatMap(gerarLinhas).filter(l => meses.includes(l.data.slice(0, 7)));
+  const pendentes = ler('fila', []).flatMap(gerarLinhas).filter(l => meses.includes(l.data.slice(0, 7))).map(l => ({ ...l, pendente: true }));
   return { linhas: [...daPlanilha, ...pendentes], nPendentes: pendentes.length, em: meses.map(m => cache[m] && cache[m].em).filter(Boolean)[0] };
 }
 
@@ -172,12 +172,13 @@ form.addEventListener('submit', e => {
 // ---------- voz ----------
 // Online: segurar o botão usa o reconhecimento do navegador. Offline (ou se falhar): caixa de texto para o ditado do teclado.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let vozFalhou = false, rec = null, ouvido = '';
+let vozFalhou = false, rec = null, ouvido = '', inicioFala = 0;
 
 function modoFala() {
   const usarBotao = SR && navigator.onLine && !vozFalhou;
   $('#falar').hidden = !usarBotao;
   $('#digitarFala').hidden = usarBotao;
+  $('#voltarVoz').hidden = !(SR && navigator.onLine);
   $('#falarTxt').textContent = ler('micOk', false) ? 'Segure para falar o gasto' : 'Toque para ativar o microfone';
 }
 
@@ -198,6 +199,8 @@ $('#falar').addEventListener('pointerdown', e => {
   // A permissão é pedida num toque separado: se o pedido abrir durante o "segurar", soltar encerra a escuta.
   if (!ler('micOk', false)) return ativarMicrofone();
   ouvido = '';
+  inicioFala = Date.now();
+  $('#avisoFala').hidden = true;
   rec = new SR();
   rec.lang = 'pt-BR';
   rec.continuous = true;
@@ -214,6 +217,8 @@ $('#falar').addEventListener('pointerdown', e => {
     $('#falar').classList.remove('ouvindo');
     rec = null;
     if (ouvido.trim()) { modoFala(); return usarFala(ouvido.trim()); }
+    // Toque rápido (esbarrão ou sem segurar): só avisa, o botão continua.
+    if (Date.now() - inicioFala < 1500) { modoFala(); $('#avisoFala').textContent = 'Segure o botão enquanto fala e solte no fim.'; $('#avisoFala').hidden = false; return; }
     vozFalhou = true; // sem texto: provavelmente sem internet de verdade
     modoFala();
     avisarFala('Não consegui ouvir. Use o microfone do teclado ou preencha o formulário.');
@@ -226,6 +231,7 @@ $('#falar').addEventListener('pointerup', parar);
 $('#falar').addEventListener('pointercancel', parar);
 $('#falar').addEventListener('contextmenu', e => e.preventDefault());
 
+$('#voltarVoz').addEventListener('click', () => { vozFalhou = false; $('#avisoFala').hidden = true; modoFala(); });
 $('#preencher').addEventListener('click', () => {
   const t = $('#falaTexto').value.trim();
   if (!t) return $('#falaTexto').focus();
@@ -324,6 +330,12 @@ function renderPainel() {
       <div style="overflow-x:auto"><table><thead><tr><th>Conta</th><th>Planejado</th><th>Pago</th><th>Falta</th></tr></thead><tbody>
       ${p.contasFixas.map(c => `<tr><td>${escapar(c.nome)}</td><td>${ou(c.planejado)}</td><td>${ou(c.pago)}</td><td>${ou(c.falta)}</td></tr>`).join('')}
       </tbody></table></div></div>
+    <div class="cartao"><h2>Lançamentos do mês</h2>
+      <ul class="lista">${[...linhas].sort((a, b) => b.data.localeCompare(a.data)).map(l => {
+        const entrada = l.grupo === 'Entradas';
+        return `<li class="${l.pendente ? 'pendente' : ''}"><span class="info"><b>${escapar(l.descricao || l.categoria)}</b><small>${dataBR(l.data)} · ${escapar(l.categoria)} · ${escapar(l.forma || 'sem forma')}${l.pendente ? ' · aguardando envio' : ''}</small>${l.porque ? `<small>${escapar(l.porque)}</small>` : ''}</span>`
+          + `<span class="v ${entrada ? 'entrada' : ''}">${entrada ? '+ ' : ''}${brl(l.valor)}</span></li>`;
+      }).join('') || '<li><small>Nenhum lançamento no mês.</small></li>'}</ul></div>
     ${em ? `<p class="nota">Atualizado em ${new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às')}</p>` : ''}`;
 }
 async function irParaMes(delta) {
