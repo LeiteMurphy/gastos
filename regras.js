@@ -42,12 +42,16 @@ function acharValores(t, palavrasNumericas) {
   const achados = [];
   let m;
   while ((m = r.exec(t))) {
-    const ini = m.index, fim = ini + m[0].length;
+    const ini = m.index;
+    let fim = ini + m[0].length;
     if (ini > 0 && /[a-z0-9]/.test(t[ini - 1])) continue;
+    const mc = !m[3] && /^\s*e\s+(\d{1,2})\s*centavos?(?![a-z])/.exec(t.slice(fim)); // "86 e 5 centavos"
+    if (mc) { fim += mc[0].length; r.lastIndex = fim; }
     if (/^\s*(x|vezes|parcelas)(?![a-z])/.test(t.slice(fim))) continue; // "em 3x"
     if (/(^|[^a-z])dia\s+$/.test(t.slice(0, ini))) continue;            // "dia 12"
-    const marcado = !!(m[1] || m[4]);
-    const valor = Number(m[2].replace(/\./g, '') + '.' + (m[3] || '0').padEnd(2, '0'));
+    const marcado = !!(m[1] || m[4] || mc);
+    const cent = mc ? mc[1].padStart(2, '0') : (m[3] || '0').padEnd(2, '0');
+    const valor = Number(m[2].replace(/\./g, '') + '.' + cent);
     achados.push({ ini, fim, valor, marcado, chave: !marcado && !m[3] && palavrasNumericas.has(m[2]) });
   }
   let v = achados.filter(a => !a.chave);              // "no 99" é o app de transporte, não um valor
@@ -182,6 +186,27 @@ function interpretarFala(fala, listas, hoje) {
   });
 }
 
+// Lançamento vindo da IA: confere cada campo contra as listas e completa grupo, essencial e nota da data.
+function completarItem(x, listas, hoje, fala) {
+  const cat = listas.categorias.find(c => c.nome === x.categoria);
+  const valor = Math.round(Number(x.valor) * 100) / 100;
+  const data = /^\d{4}-\d{2}-\d{2}$/.test(x.data) && !isNaN(Date.parse(x.data)) ? x.data : hoje;
+  const parcelas = Number.isInteger(x.parcelas) && x.parcelas >= 1 && x.parcelas <= 48 ? x.parcelas : 1;
+  return {
+    fala,
+    valor: valor > 0 && valor <= 100000 ? valor : 0,
+    categoria: cat ? cat.nome : '',
+    grupo: cat ? cat.grupo : '',
+    descricao: String(x.descricao || '').slice(0, 200),
+    forma: listas.formas.includes(x.forma) ? x.forma : '',
+    data,
+    dataNota: data === hoje ? 'Hoje' : data === somaDias(hoje, -1) ? 'Ontem' : `Dia ${data.slice(8)}/${data.slice(5, 7)}`,
+    parcelas: cat && cat.grupo === 'Gastos' ? parcelas : 1,
+    essencial: cat && cat.grupo === 'Gastos' ? !!cat.essencial : false,
+    porque: String(x.porque || '').slice(0, 200),
+  };
+}
+
 // Divide em parcelas mensais. Os centavos que sobram vão para a última, para a soma fechar.
 function gerarLinhas(l) {
   const n = Math.min(48, Math.max(1, parseInt(l.parcelas, 10) || 1));
@@ -242,4 +267,4 @@ function calcularPainel(linhas, categorias, mes) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { interpretarFala, gerarLinhas, comentario, calcularPainel, norm };
+if (typeof module !== 'undefined') module.exports = { interpretarFala, completarItem, gerarLinhas, comentario, calcularPainel, norm };

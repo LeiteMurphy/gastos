@@ -116,11 +116,27 @@ function mostrarRascunho() {
   if (!form.porque.value) form.porque.placeholder = 'Por que esse gasto? Opcional, mas é aqui que a reflexão acontece';
 }
 
-function usarFala(texto) {
+// Online: a IA do Apps Script interpreta. Sem internet, sem chave ou se falhar: as regras de regras.js.
+async function entender(texto) {
+  if (navigator.onLine && cfg().url) {
+    mostrarStatus('Entendendo a fala…');
+    try {
+      const { itens } = await Promise.race([
+        chamar({ acao: 'interpretar', fala: texto.slice(0, 500), hoje: hoje() }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('demorou')), 10000)),
+      ]);
+      const r = (itens || []).map(x => completarItem(x, listas(), hoje(), texto)).filter(x => x.valor > 0);
+      if (r.length) return r;
+    } catch { /* cai nas regras */ } finally { atualizarStatus(); }
+  }
+  return interpretarFala(texto, listas(), hoje());
+}
+
+async function usarFala(texto) {
   $('#avisoFala').hidden = true;
   $('#comentario').hidden = true;
   if (!listas().categorias.length) return avisarFala('Configure a planilha primeiro: o app precisa das categorias.');
-  const r = interpretarFala(texto, listas(), hoje());
+  const r = await entender(texto);
   if (!r.length) return avisarFala(`Não achei um valor em "${texto}". Preencha o formulário ou fale de novo.`);
   rascunhos = r.map((x, i) => ({ ...x, n: i + 1, total: r.length }));
   mostrarRascunho();
