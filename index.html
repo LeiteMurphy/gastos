@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1A3B61">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gastos">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Gastos</title>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 id="titulo">Lançar</h1>
+      <span id="status" role="status"></span>
+    </div>
+    <a href="#config" id="btnConfig" class="icone" aria-label="Configurações">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </a>
+  </header>
+
+  <main>
+    <!-- LANÇAR -->
+    <section id="v-lancar">
+      <div id="comentario" class="aviso ok" role="status" hidden>
+        <small>Lançado</small>
+        <b id="com1"></b>
+        <span id="com2"></span>
+      </div>
+
+      <button type="button" id="falar" class="falar">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
+        <span id="falarTxt">Segure para falar o gasto</span>
+      </button>
+
+      <div id="digitarFala" hidden>
+        <label>Fale pelo teclado
+          <textarea id="falaTexto" rows="2" placeholder="Toque aqui e use o microfone do teclado"></textarea>
+        </label>
+        <button type="button" id="preencher" class="secundario">Preencher o formulário</button>
+      </div>
+
+      <p id="avisoFala" class="aviso erro" role="alert" hidden></p>
+      <blockquote id="falaOuvida" hidden></blockquote>
+      <p id="contador" class="contador" hidden></p>
+
+      <form id="form" autocomplete="off" novalidate>
+        <label>Valor
+          <span class="valor"><span>R$</span><input name="valor" type="text" inputmode="decimal" placeholder="0,00"></span>
+        </label>
+
+        <label>Categoria
+          <select name="categoria" id="categoria"></select>
+          <span id="avisoCategoria" class="nota erro" hidden>Não deu para saber pela fala. Escolha para lançar.</span>
+          <span id="grupoLinha" class="nota">Grupo na planilha: <span id="grupo" class="chip"></span></span>
+        </label>
+
+        <label>Descrição
+          <input name="descricao" placeholder="Ex.: Feira da semana" maxlength="200">
+        </label>
+
+        <div class="duas">
+          <label>Forma
+            <select name="forma" id="forma"></select>
+            <span id="formaNota" class="nota">Última usada</span>
+          </label>
+          <label>Data
+            <input name="data" type="date">
+            <span id="dataNota" class="nota">Hoje</span>
+          </label>
+        </div>
+
+        <div id="soGastos" class="duas">
+          <label>Parcelas
+            <input name="parcelas" type="number" min="1" max="48" value="1" inputmode="numeric">
+          </label>
+          <label class="check"><input type="checkbox" name="essencial"> Essencial</label>
+        </div>
+
+        <label>Por que esse gasto?
+          <textarea name="porque" rows="2" maxlength="200" placeholder="Opcional. Ex.: tava com preguiça de cozinhar"></textarea>
+        </label>
+
+        <div class="botoes">
+          <button type="button" id="cancelar" class="secundario" hidden>Cancelar</button>
+          <button type="submit" id="lancar">Lançar</button>
+        </div>
+      </form>
+
+      <h2>Últimos lançamentos</h2>
+      <ul id="lista" class="lista"></ul>
+    </section>
+
+    <!-- PAINEL -->
+    <section id="v-painel" hidden>
+      <div class="mes">
+        <button type="button" id="mesAnt" class="icone claro" aria-label="Mês anterior">‹</button>
+        <b id="mesNome"></b>
+        <button type="button" id="mesProx" class="icone claro" aria-label="Próximo mês">›</button>
+      </div>
+      <div id="painel"></div>
+    </section>
+
+    <!-- CONFIGURAÇÕES -->
+    <section id="v-config" hidden>
+      <form id="formConfig" class="cartao">
+        <h2>Conexão com a planilha</h2>
+        <label>URL do App da Web <input name="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" required></label>
+        <label>Token <input name="token" type="password" placeholder="O mesmo das Propriedades do script" required></label>
+        <button type="submit">Salvar e testar</button>
+        <p id="configMsg" class="aviso" role="status" hidden></p>
+      </form>
+      <div class="cartao">
+        <h2>Sincronização</h2>
+        <p class="par"><span>Pendentes na fila</span><b id="nPendentes">0</b></p>
+        <p class="par"><span>Listas atualizadas</span><b id="listasEm">—</b></p>
+        <button type="button" id="sincronizar" class="secundario">Sincronizar agora</button>
+        <p class="nota">No iPhone não há envio em segundo plano: o que for lançado sem internet sobe quando o app for aberto.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav aria-label="Navegação principal">
+    <a href="#lancar" id="navLancar">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      Lançar
+    </a>
+    <a href="#painel" id="navPainel">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      Painel
+    </a>
+  </nav>
+
+  <script src="regras.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
